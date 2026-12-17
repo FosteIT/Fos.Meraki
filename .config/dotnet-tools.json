@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "fosrest.tool": {
+      "version": "0.3.4",
+      "commands": [
+        "fosrest"
+      ],
+      "rollForward": false
+    }
+  }
+}

@@ -1,0 +1,20 @@
+# Every weekday morning: has Cisco has changed the Meraki Dashboard API? If so, a pull request with the rebuilt
+# modules and what changed for callers (docs/updating-and-releasing.md). Merging it releases. Run it by hand from the
+# Actions tab too.
+name: API update
+
+on:
+  schedule:
+    - cron: '23 5 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: api-update
+
+jobs:
+  update:
+    uses: FosteIT/FosRest/.github/workflows/family-update.yml@v0.3.4

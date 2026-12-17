@@ -1,0 +1,16 @@
+# What build.ps1 makes, and makes again on every run: the modules, clients and resource configs (out/), and
+# Cisco's API descriptions (api-docs/). The descriptions are Cisco's: they are downloaded for each build and never
+# committed or redistributed here.
+out/
+api-docs/
+
+# .NET build output
+bin/
+obj/
+*.nupkg
+
+# Editors
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json

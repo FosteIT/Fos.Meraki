@@ -1,0 +1,10 @@
+{
+  "specs": [
+    {
+      "file": "api-docs/spec3.json",
+      "url": "https://raw.githubusercontent.com/meraki/openapi/master/openapi/spec3.json",
+      "version": "1.77.0",
+      "hash": "sha256:527eca6c8e9de5a1c0d99107ef83f69d0187e257b0bbfb9da434f4a4c8c09004"
+    }
+  ]
+}

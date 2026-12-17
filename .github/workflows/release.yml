@@ -1,0 +1,69 @@
+# Releases the version in product.json when a merge changes it - an API update's pull request - or by hand from the
+# Actions tab (docs/updating-and-releasing.md): the module to the PowerShell Gallery, the client to nuget.org, and a
+# GitHub release with the CHANGELOG entry, which tags v<version> last. A version already tagged is left alone.
+#
+# nuget.org takes the packages by trusted publishing: a policy for FosteIT/Fos.Meraki, workflow release.yml,
+# environment release. The Gallery takes an API key, the FOSTEIT_PSGALLERY_APIKEY secret.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [product.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  build:
+    uses: FosteIT/FosRest/.github/workflows/family-release.yml@v0.3.4
+    secrets:
+      psgallery-api-key: ${{ secrets.FOSTEIT_PSGALLERY_APIKEY }}
+
+  publish:
+    needs: build
+    if: needs.build.outputs.version != ''
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write   # the tag and the GitHub release
+      id-token: write   # nuget.org's trusted publishing
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # A short-lived key for this run, from nuget.org's policy.
+      - name: NuGet login
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER || secrets.NUGET_USER }}
+
+      - name: Push to nuget.org
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          foreach ($package in Get-ChildItem packages -Filter *.nupkg) {
+              dotnet nuget push $package.FullName --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+              if ($LASTEXITCODE -ne 0) { throw "Pushing $($package.Name) failed." }
+          }
+
+      - name: GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $flags = @(if ('${{ needs.build.outputs.prerelease }}' -eq 'true') { '--prerelease' })
+          gh release create "v$env:VERSION" (Get-ChildItem packages/*.nupkg).FullName --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "v$env:VERSION" --notes-file notes.md @flags
